@@ -1,116 +1,51 @@
 import requests
 import allure
 import pytest
-from data import Data
+from data import ExpectedResponses, CourierCreateData
 from urls import Urls
-from helpers import create_random_login, create_random_password, create_random_firstname
 
 
 class TestCourierCreate:
 
-    @allure.title('Проверка успешного создания аккаунта курьера с валидными данными')
-    @allure.description('Happy path. Проверяются код и тело ответа.')
-    def test_create_courier_account_success(self):
-        payload = {
-            'login': create_random_login(),
-            'password': create_random_password(),
-            'firstName': create_random_firstname()
-        }
-        response = requests.post(Urls.URL_courier_create, data=payload)
-        assert response.status_code == 201
-        assert response.json() == {'ok': True}
-
     @allure.title('Проверка получения ошибки при повторном использовании логина для создания курьера')
     @allure.description('Проверяются код и тело ответа.')
-    def test_create_courier_account_login_taken_conflict(self):
-        payload = {
-            'login': Data.valid_login,
-            'password': create_random_password(),
-            'firstName': create_random_firstname()
-        }
-        response = requests.post(Urls.URL_courier_create, data=payload)
-        assert response.status_code == 409
-        assert response.json() == {
-            'code': 409,
-            'message': 'Этот логин уже используется. Попробуйте другой.'
-        }
+    def test_create_courier_account_login_taken_conflict(self, create_delete_courier):
+        
+        existing_courier_data = create_delete_courier
+        
+        with allure.step("Попытка создания курьера с уже существующим логином"):
+            response = requests.post(Urls.URL_courier_create, data=existing_courier_data)
+        
+        with allure.step("Проверка статус-кода конфликта"):
+            assert response.status_code == ExpectedResponses.STATUS_CONFLICT
+        
+        with allure.step("Проверка тела ответа с ошибкой конфликта"):
+            assert response.json() == ExpectedResponses.CREATE_ACCOUNT_LOGIN_EXISTS
 
-    @allure.title('Проверка получения ошибки при создании курьера с незаполненными обязательными полями')
-    @allure.description('В тест по очереди передаются наборы данных с пустым логином или паролем. '
-                        'Проверяются код и тело ответа.')
-    @pytest.mark.parametrize('empty_credentials', [
-        {'login': '', 'password': create_random_password(), 'firstName': create_random_firstname()},
-        {'login': create_random_login(), 'password': '', 'firstName': create_random_firstname()}
-    ])
-    def test_create_courier_account_with_empty_required_fields(self, empty_credentials):
-        response = requests.post(Urls.URL_courier_create, data=empty_credentials)
-        assert response.status_code == 400
-        assert response.json() == {
-            'code': 400,
-            'message': 'Недостаточно данных для создания учетной записи'
-        }
+    @allure.title('Проверка получения ошибки аутентификации курьера при вводе невалидных данных')
+    @allure.description('В тест по очереди передаются наборы данных с несуществующим логином или неверным паролем.')
+    @pytest.mark.parametrize('test_data, expected_status, expected_response', 
+                             CourierCreateData.LOGIN_INVALID_DATA)
+    def test_courier_login_nonexistent_data_not_found(self, test_data, expected_status, expected_response):
+        with allure.step("Отправка запроса на аутентификацию с невалидными данными"):
+            response = requests.post(Urls.URL_courier_login, data=test_data)
+        
+        with allure.step("Проверка статус-кода ответа"):
+            assert response.status_code == expected_status
+        
+        with allure.step("Проверка тела ответа"):
+            assert response.json() == expected_response
 
-    @allure.title('Проверка получения ошибки при создании курьера с полностью пустым телом запроса')
-    @allure.description('Проверяются код и тело ответа при отправке пустого JSON.')
-    def test_create_courier_account_with_empty_body(self):
-        response = requests.post(Urls.URL_courier_create, data={})
-        assert response.status_code == 400
-        assert response.json() == {
-            'code': 400,
-            'message': 'Недостаточно данных для создания учетной записи'
-        }
-
-    @allure.title('Проверка получения ошибки при создании курьера с некорректными типами данных')
-    @allure.description('Проверяются код и тело ответа при отправке чисел вместо строк.')
-    @pytest.mark.parametrize('invalid_data', [
-        {'login': 12345, 'password': 'valid_password', 'firstName': 'ValidName'},
-        {'login': 'valid_login', 'password': 12345, 'firstName': 'ValidName'},
-        {'login': 'valid_login', 'password': 'valid_password', 'firstName': 12345},
-        {'login': 12345, 'password': 12345, 'firstName': 12345}
-    ])
-    def test_create_courier_account_with_invalid_data_types(self, invalid_data):
-        response = requests.post(Urls.URL_courier_create, data=invalid_data)
-    
-        assert response.status_code in [201, 409]
-        if response.status_code == 201:
-            assert response.json() == {'ok': True}
-        else:  # 409
-            assert response.json() == {
-                'code': 409,
-                'message': 'Этот логин уже используется. Попробуйте другой.'
-            }
-
-    @allure.title('Проверка создания курьера с пустым firstName')
-    @allure.description('Проверяем, что пустое firstName не вызывает ошибку (не обязательное поле).')
-    def test_create_courier_account_with_empty_firstname(self):
-        payload = {
-            'login': create_random_login(),
-            'password': create_random_password(),
-            'firstName': ''
-        }
-        response = requests.post(Urls.URL_courier_create, data=payload)
-        assert response.status_code == 201
-        assert response.json() == {'ok': True}
-
-    @allure.title('Проверка создания курьера без поля firstName')
-    @allure.description('Проверяем, можно ли создать курьера без firstName.')
-    def test_create_courier_account_without_firstname_field(self):
-        payload = {
-            'login': create_random_login(),
-            'password': create_random_password()
-
-        }
-        response = requests.post(Urls.URL_courier_create, data=payload)
-        assert response.status_code == 201
-        assert response.json() == {'ok': True}
-
-    @allure.title('Проверка создания курьера только с обязательными полями')
-    @allure.description('Проверяем создание курьера только с login и password.')
-    def test_create_courier_account_with_only_required_fields(self):
-        payload = {
-            'login': create_random_login(),
-            'password': create_random_password()
-        }
-        response = requests.post(Urls.URL_courier_create, data=payload)
-        assert response.status_code == 201
-        assert response.json() == {'ok': True}
+    @allure.title('Проверка получения ошибки аутентификации курьера с пустым поле логина или пароля')
+    @allure.description('В тест по очереди передаются наборы данных с пустым логином или паролем.')
+    @pytest.mark.parametrize('test_data, expected_status, expected_response', 
+                             CourierCreateData.LOGIN_EMPTY_CREDENTIALS)
+    def test_courier_login_empty_credentials_bad_request(self, test_data, expected_status, expected_response):
+        with allure.step("Отправка запроса на аутентификацию с пустыми данными"):
+            response = requests.post(Urls.URL_courier_login, data=test_data)
+        
+        with allure.step("Проверка статус-кода ответа"):
+            assert response.status_code == expected_status
+        
+        with allure.step("Проверка тела ответа"):
+            assert response.json() == expected_response

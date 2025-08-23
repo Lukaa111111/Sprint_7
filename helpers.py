@@ -1,4 +1,6 @@
 from faker import Faker
+import random
+import string
 
 fake = Faker()
 fakeRU = Faker(locale='ru_RU')
@@ -17,3 +19,10 @@ def create_random_password():
 def create_random_firstname():
     first_name = fakeRU.first_name()
     return first_name
+
+
+# ДОБАВЛЯЕМ недостающую функцию
+def generate_random_string(length):
+    """Генерирует случайную строку из букв нижнего регистра"""
+    letters = string.ascii_lowercase
+    return ''.join(random.choice(letters) for _ in range(length))
