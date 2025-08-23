@@ -21,7 +21,6 @@ def create_random_firstname():
     return first_name
 
 
-# ДОБАВЛЯЕМ недостающую функцию
 def generate_random_string(length):
     """Генерирует случайную строку из букв нижнего регистра"""
     letters = string.ascii_lowercase

@@ -3,8 +3,7 @@ from helpers import create_random_login, create_random_password
 
 
 class Data:
-    # ИЗМЕНЯЕМ: убираем выполнение кода при импорте
-    # Вместо этого используем свойства или методы
+    
     @staticmethod
     def get_valid_courier_data():
         return {
@@ -160,7 +159,7 @@ class OrderData:
         'color': []
     }
     
-    # Список заказов для параметризованного теста
+    # Список заказов 
     order_data_list = [
         order_data_grey_1,
         order_data_black_2, 

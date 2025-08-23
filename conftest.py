@@ -1,10 +1,10 @@
 import pytest
 import requests
 from urls import Urls
-from helpers import generate_random_string  # Импортируем из helpers
+from helpers import generate_random_string  
 
 
-# УБИРАЕМ дублирующуюся фикстуру create_courier_fixture (оставляем одну)
+
 @pytest.fixture
 def create_delete_courier():
     # Генерируем уникальные данные для каждого теста
@@ -22,7 +22,7 @@ def create_delete_courier():
     response = requests.post(Urls.URL_courier_create, data=courier_data)
     assert response.status_code == 201, f"Не удалось создать курьера: {response.text}"
     
-    # Передаем данные созданного курьера в тест
+    # Передаем данные курьера в тест
     yield courier_data
     
     # Удаляем курьера после теста
